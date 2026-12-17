@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetroGuard MVP Node</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .dashboard-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+      padding: 20px 20px 22px;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    .connection-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Status Banner */
+    .status-banner {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 14px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      transition: all 0.25s ease;
+    }
+
+    .status-banner.healthy {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .status-banner.critical {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    /* Primary Metric */
+    .metric-block {
+      margin-bottom: 16px;
+    }
+
+    .health-index {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .health-index span {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subtitle-line {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .subtitle-line strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Chart Container */
+    .chart-wrapper {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px 8px;
+      margin-bottom: 16px;
+    }
+
+    .chart-legend {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-line {
+      width: 12px;
+      height: 0;
+      border-top: 2px dashed;
+    }
+
+    svg#hiChart {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Advice Box */
+    .advice-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--amber);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      transition: border-color 0.25s ease;
+    }
+
+    .advice-box.healthy { border-left-color: var(--green); }
+    .advice-box.critical { border-left-color: var(--red); }
+
+    .advice-label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    /* Collapsible Demo Controls */
+    details.controls {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    details.controls summary {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      padding: 2px 0;
+    }
+
+    details.controls summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.controls summary::after {
+      content: "▾";
+      font-size: 0.85rem;
+      transition: transform 0.2s ease;
+    }
+
+    details.controls[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .control-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.active-healthy {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: var(--green-border);
+    }
+
+    .btn.active-amber {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .btn.active-red {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: var(--red-border);
+    }
+
+    .btn-rebaseline {
+      width: 100%;
+      padding: 10px 12px;
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-rebaseline:hover {
+      background: #1e293b;
+    }
+
+    .btn-rebaseline:active {
+      transform: scale(0.98);
+    }
+
+    /* Footer */
+    .footer-meta {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Subtle toast notification */
+    .toast {
+      margin-top: 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--green);
+      text-align: center;
+      min-height: 16px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard-card">
+    <!-- Top Header -->
+    <header class="header">
+      <h1 class="title">RetroGuard MVP Node</h1>
+      <div class="connection-pill" title="ESP32 Local Wi-Fi Access Point">
+        <span class="dot" id="connDot"></span>
+        <span>Local AP &bull; Live</span>
+      </div>
+    </header>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="status-banner">
+      STATUS: AMBER ALERT
+    </div>
+
+    <!-- Primary Metric -->
+    <section class="metric-block">
+      <div class="health-index">
+        Health Index: <span id="hiValue">0.65</span>
+      </div>
+      <div class="subtitle-line">
+        Anomaly: <strong id="anomalyText">Bearing Vibration</strong>
+      </div>
+      <div class="subtitle-line">
+        Est. Remaining: <strong id="rulText">5&ndash;12 days</strong>
+      </div>
+    </section>
+
+    <!-- Interactive Inline SVG Line Chart -->
+    <section class="chart-wrapper">
+      <div class="chart-legend">
+        <span class="legend-item">
+          <span class="legend-line" style="border-color: #d97706;"></span>
+          Alert (0.6)
+        </span>
+        <span class="legend-item">
+          <span class="legend-line" style="border-color: #dc2626;"></span>
+          Failure (1.0)
+        </span>
+      </div>
+      <svg id="hiChart" viewBox="0 0 340 190" aria-label="Health Index over time chart">
+        <!-- Rendered dynamically by JS -->
+      </svg>
+    </section>
+
+    <!-- Plain-language Advice -->
+    <section id="adviceBox" class="advice-box">
+      <span class="advice-label">Operator Advice</span>
+      <span id="adviceText">Likely outer-race wear: inspect within a week. Delaying past scheduled stop risks unplanned downtime.</span>
+    </section>
+
+    <!-- Collapsible Demo Controls -->
+    <details class="controls" open>
+      <summary>Demo State &amp; Maintenance Controls</summary>
+      <div class="control-body">
+        <div class="state-grid">
+          <button type="button" class="btn" id="btnHealthy" onclick="setState('healthy')">Healthy (Green)</button>
+          <button type="button" class="btn active-amber" id="btnAmber" onclick="setState('amber')">Amber Alert (0.65)</button>
+          <button type="button" class="btn" id="btnCritical" onclick="setState('critical')">Overheat Trip (Red)</button>
+        </div>
+        <button type="button" class="btn-rebaseline" onclick="rebaseline()">
+          I just serviced it (Re-baseline)
+        </button>
+        <div id="toast" class="toast">Baseline reset to normal (HI: 0.14).</div>
+      </div>
+    </details>
+
+    <!-- Utilitarian ESP32 Footer -->
+    <footer class="footer-meta">
+      <span>AP: 192.168.4.1</span>
+      <span id="sensorReadout">VIB 0.42g &bull; 46&deg;C &bull; 1.8A</span>
+    </footer>
+  </main>
+
+  <script>
+    // Pre-configured states matching the RetroGuard presentation
+    const STATES = {
+      healthy: {
+        banner: "STATUS: HEALTHY (NORMAL)",
+        bannerClass: "status-banner healthy",
+        hi: 0.14,
+        anomaly: "None (Within Baseline)",
+        rul: "> 90 days",
+        advice: "Machine operating normally within learned load-normalised baseline. Next routine check on schedule.",
+        adviceClass: "advice-box healthy",
+        lineColor: "#059669",
+        coneColor: "rgba(5, 150, 105, 0.16)",
+        sensors: "VIB 0.11g • 34°C • 1.7A",
+        // x from 0.5 to 3.5 (7 points)
+        history: [
+          { x: 0.5, y: 0.15 },
+          { x: 1.0, y: 0.14 },
+          { x: 1.5, y: 0.13 },
+          { x: 2.0, y: 0.15 },
+          { x: 2.5, y: 0.14 }
+        ],
+        forecast: [
+          { x: 2.5, y: 0.14, lo: 0.14, hi: 0.14 },
+          { x: 3.0, y: 0.15, lo: 0.10, hi: 0.21 },
+          { x: 3.5, y: 0.16, lo: 0.08, hi: 0.26 }
+        ]
+      },
+      amber: {
+        banner: "STATUS: AMBER ALERT",
+        bannerClass: "status-banner",
+        hi: 0.65,
+        anomaly: "Bearing Vibration",
+        rul: "5–12 days",
+        advice: "Likely outer-race wear: inspect within a week. Delaying past scheduled stop risks unplanned downtime.",
+        adviceClass: "advice-box",
+        lineColor: "#d97706",
+        coneColor: "rgba(217, 119, 6, 0.22)",
+        sensors: "VIB 0.42g • 46°C • 1.8A",
+        history: [
+          { x: 0.5, y: 0.20 },
+          { x: 1.0, y: 0.18 },
+          { x: 1.5, y: 0.17 },
+          { x: 2.0, y: 0.19 },
+          { x: 2.5, y: 0.34 }
+        ],
+        forecast: [
+          { x: 2.5, y: 0.34, lo: 0.34, hi: 0.34 },
+          { x: 3.0, y: 0.48, lo: 0.36, hi: 0.62 },
+          { x: 3.5, y: 0.65, lo: 0.47, hi: 0.85 }
+        ]
+      },
+      critical: {
+        banner: "STATUS: TIER 1 SAFETY TRIP",
+        bannerClass: "status-banner critical",
+        hi: 0.94,
+        anomaly: "Overheat & Runaway Vibration",
+        rul: "RELAY TRIPPED",
+        advice: "Local contactor tripped offline immediately (no cloud needed). Check blocked cooling vents and inspect bearing housing before restart.",
+        adviceClass: "advice-box critical",
+        lineColor: "#dc2626",
+        coneColor: "rgba(220, 38, 38, 0.20)",
+        sensors: "VIB 1.35g • 82°C • 0.0A",
+        history: [
+          { x: 0.5, y: 0.22 },
+          { x: 1.0, y: 0.25 },
+          { x: 1.5, y: 0.36 },
+          { x: 2.0, y: 0.58 },
+          { x: 2.5, y: 0.82 }
+        ],
+        forecast: [
+          { x: 2.5, y: 0.82, lo: 0.82, hi: 0.82 },
+          { x: 3.0, y: 0.91, lo: 0.83, hi: 0.99 },
+          { x: 3.5, y: 0.98, lo: 0.88, hi: 1.00 }
+        ]
+      }
+    };
+
+    function renderChart(state) {
+      const svg = document.getElementById("hiChart");
+      const width = 340;
+      const height = 190;
+      const pad = { top: 14, right: 14, bottom: 26, left: 32 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const xMin = 0.5, xMax = 3.5;
+      const yMin = 0.0, yMax = 1.0;
+
+      const sx = (x) => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const sy = (y) => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      let parts = [];
+
+      // Horizontal gridlines and y-axis labels (0.0 to 1.0)
+      const yTicks = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0];
+      yTicks.forEach((t) => {
+        const yPos = sy(t).toFixed(1);
+        parts.push(`<line x1="${pad.left}" y1="${yPos}" x2="${width - pad.right}" y2="${yPos}" stroke="#e2e8f0" stroke-width="1" />`);
+        parts.push(`<text x="${pad.left - 6}" y="${parseFloat(yPos) + 3.5}" text-anchor="end" font-size="9.5" fill="#64748b" font-family="ui-monospace, monospace">${t.toFixed(1)}</text>`);
+      });
+
+      // X-axis labels (0.5 to 3.5)
+      const xTicks = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5];
+      xTicks.forEach((t) => {
+        const xPos = sx(t).toFixed(1);
+        parts.push(`<text x="${xPos}" y="${height - 8}" text-anchor="middle" font-size="9.5" fill="#64748b" font-family="ui-monospace, monospace">${t.toFixed(1)}</text>`);
+      });
+
+      // Dashed Alert reference line (0.6)
+      const alertY = sy(0.6).toFixed(1);
+      parts.push(`<line x1="${pad.left}" y1="${alertY}" x2="${width - pad.right}" y2="${alertY}" stroke="#d97706" stroke-width="1.3" stroke-dasharray="5,4" opacity="0.85" />`);
+
+      // Dashed Failure reference line (1.0)
+      const failY = sy(1.0).toFixed(1);
+      parts.push(`<line x1="${pad.left}" y1="${failY}" x2="${width - pad.right}" y2="${failY}" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="5,4" opacity="0.85" />`);
+
+      // Shaded confidence cone polygon
+      const upperPts = state.forecast.map((p) => `${sx(p.x).toFixed(1)},${sy(p.hi).toFixed(1)}`);
+      const lowerPts = [...state.forecast].reverse().map((p) => `${sx(p.x).toFixed(1)},${sy(p.lo).toFixed(1)}`);
+      parts.push(`<polygon points="${upperPts.concat(lowerPts).join(" ")}" fill="${state.coneColor}" />`);
+
+      // Solid history line
+      const histPath = state.history
+        .map((p, i) => `${i === 0 ? "M" : "L"} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`)
+        .join(" ");
+      parts.push(`<path d="${histPath}" fill="none" stroke="${state.lineColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />`);
+
+      // Forecast center line (slightly dashed)
+      const forePath = state.forecast
+        .map((p, i) => `${i === 0 ? "M" : "L"} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`)
+        .join(" ");
+      parts.push(`<path d="${forePath}" fill="none" stroke="${state.lineColor}" stroke-width="2" stroke-dasharray="4,3" stroke-linecap="round" />`);
+
+      // Current marker dot at end of history
+      const last = state.history[state.history.length - 1];
+      parts.push(`<circle cx="${sx(last.x).toFixed(1)}" cy="${sy(last.y).toFixed(1)}" r="4" fill="#ffffff" stroke="${state.lineColor}" stroke-width="2.5" />`);
+
+      // Endpoint forecast dot
+      const end = state.forecast[state.forecast.length - 1];
+      parts.push(`<circle cx="${sx(end.x).toFixed(1)}" cy="${sy(end.y).toFixed(1)}" r="3.2" fill="${state.lineColor}" />`);
+
+      svg.innerHTML = parts.join("");
+    }
+
+    function setState(key) {
+      const s = STATES[key];
+      if (!s) return;
+
+      const banner = document.getElementById("statusBanner");
+      banner.textContent = s.banner;
+      banner.className = s.bannerClass;
+
+      document.getElementById("hiValue").textContent = s.hi.toFixed(2);
+      document.getElementById("anomalyText").textContent = s.anomaly;
+      document.getElementById("rulText").textContent = s.rul;
+
+      const adviceBox = document.getElementById("adviceBox");
+      adviceBox.className = s.adviceClass;
+      document.getElementById("adviceText").textContent = s.advice;
+
+      document.getElementById("sensorReadout").textContent = s.sensors;
+
+      // Update toggle button states
+      document.getElementById("btnHealthy").className = "btn" + (key === "healthy" ? " active-healthy" : "");
+      document.getElementById("btnAmber").className = "btn" + (key === "amber" ? " active-amber" : "");
+      document.getElementById("btnCritical").className = "btn" + (key === "critical" ? " active-red" : "");
+
+      renderChart(s);
+    }
+
+    function rebaseline() {
+      setState("healthy");
+      const toast = document.getElementById("toast");
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    // Initialize with the Amber Alert (0.65) state matching the prototype image
+    setState("amber");
+  </script>
+</body>
+</html>
